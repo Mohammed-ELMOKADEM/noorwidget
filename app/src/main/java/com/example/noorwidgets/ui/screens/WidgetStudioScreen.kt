@@ -58,9 +58,15 @@ import com.example.noorwidgets.widget.DashboardPrayerGlanceWidget
 import com.example.noorwidgets.widget.MediumPrayerGlanceWidget
 import com.example.noorwidgets.widget.WidgetBackgroundManager
 import com.example.noorwidgets.widget.WidgetFamily
+import com.example.noorwidgets.widget.receivers.Compact1x2PrayerWidgetReceiver
+import com.example.noorwidgets.widget.receivers.Compact1x3PrayerWidgetReceiver
 import com.example.noorwidgets.widget.receivers.CompactPrayerWidgetReceiver
+import com.example.noorwidgets.widget.receivers.Dashboard3x4PrayerWidgetReceiver
 import com.example.noorwidgets.widget.receivers.DashboardPrayerWidgetReceiver
 import com.example.noorwidgets.widget.receivers.MediumPrayerWidgetReceiver
+import com.example.noorwidgets.widget.receivers.MediumTallPrayerWidgetReceiver
+import com.example.noorwidgets.widget.receivers.TallStripPrayerWidgetReceiver
+import com.example.noorwidgets.widget.receivers.WideStripPrayerWidgetReceiver
 import com.example.noorwidgets.widget.receivers.WidgetPinSuccessReceiver
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -336,18 +342,48 @@ fun WidgetStudioScreen(
                     )
 
                     val glanceManager = GlanceAppWidgetManager(context)
-                    val pinned = when (targetFamily) {
-                        WidgetFamily.COMPACT -> glanceManager.requestPinGlanceAppWidget(
+                    val pinned = when (previewSize) {
+                        PreviewSize.SIZE_1X1 -> glanceManager.requestPinGlanceAppWidget(
                             receiver = CompactPrayerWidgetReceiver::class.java,
                             preview = CompactPrayerGlanceWidget(),
                             successCallback = successCallback
                         )
-                        WidgetFamily.MEDIUM -> glanceManager.requestPinGlanceAppWidget(
+                        PreviewSize.SIZE_1X2 -> glanceManager.requestPinGlanceAppWidget(
+                            receiver = Compact1x2PrayerWidgetReceiver::class.java,
+                            preview = CompactPrayerGlanceWidget(),
+                            successCallback = successCallback
+                        )
+                        PreviewSize.SIZE_1X3 -> glanceManager.requestPinGlanceAppWidget(
+                            receiver = Compact1x3PrayerWidgetReceiver::class.java,
+                            preview = CompactPrayerGlanceWidget(),
+                            successCallback = successCallback
+                        )
+                        PreviewSize.SIZE_1X4 -> glanceManager.requestPinGlanceAppWidget(
+                            receiver = TallStripPrayerWidgetReceiver::class.java,
+                            preview = CompactPrayerGlanceWidget(),
+                            successCallback = successCallback
+                        )
+                        PreviewSize.SIZE_4X1 -> glanceManager.requestPinGlanceAppWidget(
+                            receiver = WideStripPrayerWidgetReceiver::class.java,
+                            preview = CompactPrayerGlanceWidget(),
+                            successCallback = successCallback
+                        )
+                        PreviewSize.SIZE_2X4 -> glanceManager.requestPinGlanceAppWidget(
+                            receiver = MediumTallPrayerWidgetReceiver::class.java,
+                            preview = MediumPrayerGlanceWidget(),
+                            successCallback = successCallback
+                        )
+                        PreviewSize.SIZE_4X2 -> glanceManager.requestPinGlanceAppWidget(
                             receiver = MediumPrayerWidgetReceiver::class.java,
                             preview = MediumPrayerGlanceWidget(),
                             successCallback = successCallback
                         )
-                        WidgetFamily.DASHBOARD -> glanceManager.requestPinGlanceAppWidget(
+                        PreviewSize.SIZE_3X4 -> glanceManager.requestPinGlanceAppWidget(
+                            receiver = Dashboard3x4PrayerWidgetReceiver::class.java,
+                            preview = DashboardPrayerGlanceWidget(),
+                            successCallback = successCallback
+                        )
+                        PreviewSize.SIZE_4X4 -> glanceManager.requestPinGlanceAppWidget(
                             receiver = DashboardPrayerWidgetReceiver::class.java,
                             preview = DashboardPrayerGlanceWidget(),
                             successCallback = successCallback

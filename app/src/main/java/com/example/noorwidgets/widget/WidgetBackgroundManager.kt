@@ -25,9 +25,11 @@ object WidgetBackgroundManager {
             val boundsOptions = BitmapFactory.Options().apply {
                 inJustDecodeBounds = true
             }
-            context.contentResolver.openInputStream(sourceUri)?.use { stream ->
+            val boundsStream = context.contentResolver.openInputStream(sourceUri)
+                ?: error("Unable to open selected image.")
+            boundsStream.use { stream ->
                 BitmapFactory.decodeStream(stream, null, boundsOptions)
-            } ?: error("Unable to open selected image.")
+            }
 
             val srcWidth = boundsOptions.outWidth
             val srcHeight = boundsOptions.outHeight

@@ -53,8 +53,32 @@ class CompactPrayerWidgetReceiver : BasePrayerWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = CompactPrayerGlanceWidget()
 }
 
+class Compact1x2PrayerWidgetReceiver : BasePrayerWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CompactPrayerGlanceWidget()
+}
+
+class Compact1x3PrayerWidgetReceiver : BasePrayerWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CompactPrayerGlanceWidget()
+}
+
+class TallStripPrayerWidgetReceiver : BasePrayerWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CompactPrayerGlanceWidget()
+}
+
+class WideStripPrayerWidgetReceiver : BasePrayerWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = CompactPrayerGlanceWidget()
+}
+
 class MediumPrayerWidgetReceiver : BasePrayerWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MediumPrayerGlanceWidget()
+}
+
+class MediumTallPrayerWidgetReceiver : BasePrayerWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = MediumPrayerGlanceWidget()
+}
+
+class Dashboard3x4PrayerWidgetReceiver : BasePrayerWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = DashboardPrayerGlanceWidget()
 }
 
 class DashboardPrayerWidgetReceiver : BasePrayerWidgetReceiver() {
