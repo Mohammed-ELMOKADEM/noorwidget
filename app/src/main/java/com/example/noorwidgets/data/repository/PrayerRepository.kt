@@ -9,6 +9,7 @@ import com.batoulapps.adhan2.PrayerAdjustments
 import com.batoulapps.adhan2.PrayerTimes
 import com.batoulapps.adhan2.SunnahTimes
 import com.batoulapps.adhan2.data.DateComponents
+import com.example.noorwidgets.data.model.DhikrPreferences
 import com.example.noorwidgets.data.model.PrayerItem
 import com.example.noorwidgets.data.model.PrayerType
 import com.example.noorwidgets.data.model.PrayerWidgetState
@@ -27,6 +28,7 @@ class PrayerRepository {
     fun computeWidgetState(
         prefs: UserPreferences,
         showSunrise: Boolean = true,
+        dhikrPrefs: DhikrPreferences? = null,
         now: Instant = Instant.now(),
         zoneId: ZoneId = ZoneId.systemDefault()
     ): PrayerWidgetState {
@@ -171,8 +173,57 @@ class PrayerRepository {
             nextPrayerEpochMillis = nextPrayerMs,
             middleOfNightFormatted = middleOfNightFormatted,
             lastThirdOfNightFormatted = lastThirdOfNightFormatted,
-            sunnahFastingLabel = sunnahFastingLabel
+            sunnahFastingLabel = sunnahFastingLabel,
+            activeDhikrText = dhikrPrefs?.activePhraseText,
+            dhikrDailyCount = dhikrPrefs?.dailyCount ?: 0,
+            showDhikrOnLargeWidgets = dhikrPrefs?.showOnLargeWidgets ?: false
         )
+    }
+
+    fun isInIshaToFajrQuietWindow(
+        prefs: UserPreferences,
+        now: Instant = Instant.now(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Boolean {
+        val nowMs = now.toEpochMilli()
+        val zoned = now.atZone(zoneId)
+        val today = zoned.toLocalDate()
+        val coordinates = Coordinates(prefs.latitude, prefs.longitude)
+        val params = buildCalculationParameters(prefs)
+        val todayPrayers = PrayerTimes(
+            coordinates,
+            DateComponents(today.year, today.monthValue, today.dayOfMonth),
+            params
+        )
+        val fajrMs = todayPrayers.fajr.toEpochMilliseconds()
+        val ishaMs = todayPrayers.isha.toEpochMilliseconds()
+        // Before today's Fajr OR after today's Isha
+        return nowMs < fajrMs || nowMs >= ishaMs
+    }
+
+    fun isThursdayMaghribToFridayMaghrib(
+        prefs: UserPreferences,
+        now: Instant = Instant.now(),
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Boolean {
+        val zoned = now.atZone(zoneId)
+        val dayOfWeek = zoned.dayOfWeek
+        val today = zoned.toLocalDate()
+        val coordinates = Coordinates(prefs.latitude, prefs.longitude)
+        val params = buildCalculationParameters(prefs)
+        val todayPrayers = PrayerTimes(
+            coordinates,
+            DateComponents(today.year, today.monthValue, today.dayOfMonth),
+            params
+        )
+        val maghribMs = todayPrayers.maghrib.toEpochMilliseconds()
+        val nowMs = now.toEpochMilli()
+
+        return when (dayOfWeek) {
+            java.time.DayOfWeek.THURSDAY -> nowMs >= maghribMs
+            java.time.DayOfWeek.FRIDAY -> nowMs < maghribMs
+            else -> false
+        }
     }
 
     /**

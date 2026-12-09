@@ -42,7 +42,8 @@ class PrayerAlarmScheduler(private val context: Context) {
     suspend fun scheduleNextFromPreferences() {
         val app = context.applicationContext as? NoorWidgetsApplication ?: return
         val prefs = app.container.preferencesRepository.getUserPreferences()
-        val nextTransitionMs = app.container.prayerRepository.computeNextTransitionEpochMillis(prefs)
+        // Add 1.5s buffer so AlarmManager wakes up cleanly after the exact transition timestamp
+        val nextTransitionMs = app.container.prayerRepository.computeNextTransitionEpochMillis(prefs) + 1500L
         scheduleNextUpdate(nextTransitionMs)
     }
 

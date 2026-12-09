@@ -1,7 +1,12 @@
 package com.example.noorwidgets.ui.screens
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,14 +29,22 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.noorwidgets.NoorWidgetsApplication
+import com.example.noorwidgets.data.model.DhikrAlertStyle
+import com.example.noorwidgets.data.model.DhikrCategory
+import com.example.noorwidgets.data.model.DhikrPreferences
+import com.example.noorwidgets.data.model.QuietHoursMode
 import com.example.noorwidgets.data.model.UserPreferences
+import com.example.noorwidgets.dhikr.DhikrScheduler
 import com.example.noorwidgets.widget.WidgetUpdater
 import kotlinx.coroutines.launch
 
@@ -58,6 +71,24 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val dhikrPrefs by app.container.preferencesRepository.dhikrPreferencesFlow
+        .collectAsStateWithLifecycle(initialValue = DhikrPreferences())
+
+    fun saveAndSyncDhikr(updated: DhikrPreferences) {
+        scope.launch {
+            app.container.preferencesRepository.saveDhikrPreferences(updated)
+            DhikrScheduler.syncSchedule(app, updated.enabled, updated.intervalMinutes)
+            WidgetUpdater.updateAllWidgets(app)
+        }
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            saveAndSyncDhikr(dhikrPrefs.copy(enabled = true))
+        }
+    }
 
     fun syncWidgetsAndAlarms() {
         scope.launch {
@@ -232,6 +263,140 @@ fun SettingsScreen(
                 StepperRow("Isha", "${prefs.ishaAdjustmentMin} min",
                     onDecrement = { updateOffset(isha = prefs.ishaAdjustmentMin - 1) },
                     onIncrement = { updateOffset(isha = prefs.ishaAdjustmentMin + 1) })
+            }
+        }
+
+        // Dhikr & Salawat Periodic Reminders (F10)
+        Card(shape = RoundedCornerShape(16.dp)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("Tasbih & Salawat Reminders", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Periodic Dhikr Notifications", style = MaterialTheme.typography.bodyMedium)
+                    Switch(
+                        checked = dhikrPrefs.enabled,
+                        onCheckedChange = { enable ->
+                            if (enable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                saveAndSyncDhikr(dhikrPrefs.copy(enabled = enable))
+                            }
+                        }
+                    )
+                }
+
+                Text("Interval", style = MaterialTheme.typography.labelMedium)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(15, 30, 45, 60, 120, 180).forEach { mins ->
+                        FilterChip(
+                            selected = dhikrPrefs.intervalMinutes == mins,
+                            onClick = { saveAndSyncDhikr(dhikrPrefs.copy(intervalMinutes = mins)) },
+                            label = { Text("${mins}m") }
+                        )
+                    }
+                }
+
+                Text("Categories", style = MaterialTheme.typography.labelMedium)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    listOf(
+                        DhikrCategory.TASBIH,
+                        DhikrCategory.SALAWAT,
+                        DhikrCategory.ISTIGHFAR,
+                        DhikrCategory.HAWQALA
+                    ).forEach { cat ->
+                        val selected = cat in dhikrPrefs.enabledCategories
+                        FilterChip(
+                            selected = selected,
+                            onClick = {
+                                val next = if (selected) {
+                                    dhikrPrefs.enabledCategories - cat
+                                } else {
+                                    dhikrPrefs.enabledCategories + cat
+                                }
+                                saveAndSyncDhikr(dhikrPrefs.copy(enabledCategories = next))
+                            },
+                            label = { Text(cat.displayName) }
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Friday Salawat Boost (Thu–Fri Maghrib)", style = MaterialTheme.typography.bodySmall)
+                    Switch(
+                        checked = dhikrPrefs.fridaySalawatBoost,
+                        onCheckedChange = { saveAndSyncDhikr(dhikrPrefs.copy(fridaySalawatBoost = it)) }
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Quiet Hours (Sleep Protection)", style = MaterialTheme.typography.bodySmall)
+                    Switch(
+                        checked = dhikrPrefs.quietHoursEnabled,
+                        onCheckedChange = { saveAndSyncDhikr(dhikrPrefs.copy(quietHoursEnabled = it)) }
+                    )
+                }
+
+                if (dhikrPrefs.quietHoursEnabled) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuietHoursMode.entries.forEach { mode ->
+                            FilterChip(
+                                selected = dhikrPrefs.quietMode == mode,
+                                onClick = { saveAndSyncDhikr(dhikrPrefs.copy(quietMode = mode)) },
+                                label = { Text(mode.displayName) }
+                            )
+                        }
+                    }
+                }
+
+                Text("Alert Style", style = MaterialTheme.typography.labelMedium)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    DhikrAlertStyle.entries.forEach { style ->
+                        FilterChip(
+                            selected = dhikrPrefs.alertStyle == style,
+                            onClick = { saveAndSyncDhikr(dhikrPrefs.copy(alertStyle = style)) },
+                            label = { Text(style.displayName) }
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Show Active Dhikr on 3×4 / 4×4 Widgets", style = MaterialTheme.typography.bodySmall)
+                    Switch(
+                        checked = dhikrPrefs.showOnLargeWidgets,
+                        onCheckedChange = { saveAndSyncDhikr(dhikrPrefs.copy(showOnLargeWidgets = it)) }
+                    )
+                }
             }
         }
 

@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import com.example.noorwidgets.NoorWidgetsApplication
+import com.example.noorwidgets.scheduler.WidgetRefreshWorker
 import com.example.noorwidgets.widget.CompactPrayerGlanceWidget
 import com.example.noorwidgets.widget.DashboardPrayerGlanceWidget
 import com.example.noorwidgets.widget.MediumPrayerGlanceWidget
@@ -42,6 +43,7 @@ abstract class BasePrayerWidgetReceiver : GlanceAppWidgetReceiver() {
     }
 
     private fun scheduleNextTransition(context: Context) {
+        WidgetRefreshWorker.ensureScheduled(context.applicationContext)
         val app = context.applicationContext as? NoorWidgetsApplication ?: return
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             app.container.alarmScheduler.scheduleNextFromPreferences()

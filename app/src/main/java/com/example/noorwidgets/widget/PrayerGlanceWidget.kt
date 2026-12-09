@@ -55,10 +55,12 @@ abstract class BasePrayerGlanceWidget(
         val app = context.applicationContext as NoorWidgetsApplication
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val prefs = app.container.preferencesRepository.getUserPreferences()
+        val dhikrPrefs = app.container.preferencesRepository.getDhikrPreferences()
         val config = app.container.preferencesRepository.getWidgetConfig(appWidgetId)
         val state = app.container.prayerRepository.computeWidgetState(
             prefs = prefs,
-            showSunrise = config.showSunrise
+            showSunrise = config.showSunrise,
+            dhikrPrefs = dhikrPrefs
         )
 
         provideContent {

@@ -49,6 +49,10 @@ fun Widget3x4(
                     modifier = GlanceModifier.defaultWeight()
                 )
             }
+            if (state.showDhikrOnLargeWidgets && !state.activeDhikrText.isNullOrBlank()) {
+                Spacer(modifier = GlanceModifier.height(6.dp))
+                DhikrFooterStrip(state = state, palette = palette)
+            }
         }
     }
 }
@@ -143,7 +147,46 @@ fun Widget4x4To5x5(
                     )
                 }
             }
+
+            if (state.showDhikrOnLargeWidgets && !state.activeDhikrText.isNullOrBlank()) {
+                Spacer(modifier = GlanceModifier.height(6.dp))
+                DhikrFooterStrip(state = state, palette = palette)
+            }
         }
+    }
+}
+
+@Composable
+private fun DhikrFooterStrip(
+    state: PrayerWidgetState,
+    palette: WidgetPalette
+) {
+    Row(
+        modifier = GlanceModifier
+            .fillMaxWidth()
+            .background(palette.highlightSurface)
+            .cornerRadius(10.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = state.activeDhikrText.orEmpty(),
+            maxLines = 1,
+            style = TextStyle(
+                color = palette.primaryText,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            ),
+            modifier = GlanceModifier.defaultWeight()
+        )
+        Text(
+            text = "  · ${state.dhikrDailyCount}",
+            style = TextStyle(
+                color = palette.accent,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold
+            )
+        )
     }
 }
 

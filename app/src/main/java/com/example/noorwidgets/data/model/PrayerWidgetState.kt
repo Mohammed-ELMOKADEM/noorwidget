@@ -30,5 +30,8 @@ data class PrayerWidgetState(
     val nextPrayerEpochMillis: Long,
     val middleOfNightFormatted: String,
     val lastThirdOfNightFormatted: String,
-    val sunnahFastingLabel: String? = null
+    val sunnahFastingLabel: String? = null,
+    val activeDhikrText: String? = null,
+    val dhikrDailyCount: Int = 0,
+    val showDhikrOnLargeWidgets: Boolean = true
 )

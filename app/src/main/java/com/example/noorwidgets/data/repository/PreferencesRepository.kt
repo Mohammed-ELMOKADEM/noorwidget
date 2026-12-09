@@ -8,10 +8,16 @@ import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.example.noorwidgets.data.model.BackgroundType
 import com.example.noorwidgets.data.model.CompactMode
+import com.example.noorwidgets.data.model.DhikrAlertStyle
+import com.example.noorwidgets.data.model.DhikrCategory
+import com.example.noorwidgets.data.model.DhikrPreferences
+import com.example.noorwidgets.data.model.QuietHoursMode
 import com.example.noorwidgets.data.model.TextColorMode
 import com.example.noorwidgets.data.model.UserPreferences
 import com.example.noorwidgets.data.model.WidgetConfig
@@ -49,6 +55,21 @@ class PreferencesRepository(private val context: Context) {
         val QADA_ASR = intPreferencesKey("qada_asr")
         val QADA_MAGHRIB = intPreferencesKey("qada_maghrib")
         val QADA_ISHA = intPreferencesKey("qada_isha")
+
+        // Dhikr & Salawat Reminder keys
+        val DHIKR_ENABLED = booleanPreferencesKey("dhikr_enabled")
+        val DHIKR_INTERVAL_MIN = intPreferencesKey("dhikr_interval_min")
+        val DHIKR_CATEGORIES = stringSetPreferencesKey("dhikr_categories")
+        val DHIKR_FRIDAY_BOOST = booleanPreferencesKey("dhikr_friday_boost")
+        val DHIKR_QUIET_ENABLED = booleanPreferencesKey("dhikr_quiet_enabled")
+        val DHIKR_QUIET_MODE = stringPreferencesKey("dhikr_quiet_mode")
+        val DHIKR_QUIET_START = intPreferencesKey("dhikr_quiet_start")
+        val DHIKR_QUIET_END = intPreferencesKey("dhikr_quiet_end")
+        val DHIKR_ALERT_STYLE = stringPreferencesKey("dhikr_alert_style")
+        val DHIKR_SHOW_ON_WIDGETS = booleanPreferencesKey("dhikr_show_on_widgets")
+        val DHIKR_DAILY_COUNT = intPreferencesKey("dhikr_daily_count")
+        val DHIKR_LAST_RESET_DAY = longPreferencesKey("dhikr_last_reset_day")
+        val DHIKR_ACTIVE_PHRASE = stringPreferencesKey("dhikr_active_phrase")
     }
 
     private fun widgetThemeKey(id: Int) = stringPreferencesKey("widget_${id}_theme")
@@ -222,6 +243,77 @@ class PreferencesRepository(private val context: Context) {
         context.dataStore.edit { prefs ->
             prefs[key] = ((prefs[key] ?: 0) + delta).coerceAtLeast(0)
         }
+    }
+
+    val dhikrPreferencesFlow: Flow<DhikrPreferences> = context.dataStore.data.map { prefs ->
+        val rawCats = prefs[Keys.DHIKR_CATEGORIES]
+        val categories = if (rawCats != null) {
+            rawCats.mapNotNull { name -> runCatching { DhikrCategory.valueOf(name) }.getOrNull() }.toSet()
+        } else {
+            DhikrPreferences().enabledCategories
+        }
+        val quietMode = runCatching {
+            QuietHoursMode.valueOf(prefs[Keys.DHIKR_QUIET_MODE] ?: QuietHoursMode.ISHA_TO_FAJR.name)
+        }.getOrDefault(QuietHoursMode.ISHA_TO_FAJR)
+        val alertStyle = runCatching {
+            DhikrAlertStyle.valueOf(prefs[Keys.DHIKR_ALERT_STYLE] ?: DhikrAlertStyle.GENTLE_CHIME.name)
+        }.getOrDefault(DhikrAlertStyle.GENTLE_CHIME)
+
+        val todayEpochDay = java.time.LocalDate.now().toEpochDay()
+        val lastReset = prefs[Keys.DHIKR_LAST_RESET_DAY] ?: 0L
+        val dailyCount = if (lastReset == todayEpochDay) (prefs[Keys.DHIKR_DAILY_COUNT] ?: 0) else 0
+
+        DhikrPreferences(
+            enabled = prefs[Keys.DHIKR_ENABLED] ?: false,
+            intervalMinutes = prefs[Keys.DHIKR_INTERVAL_MIN] ?: 30,
+            enabledCategories = categories,
+            fridaySalawatBoost = prefs[Keys.DHIKR_FRIDAY_BOOST] ?: true,
+            quietHoursEnabled = prefs[Keys.DHIKR_QUIET_ENABLED] ?: true,
+            quietMode = quietMode,
+            customQuietStartMinutes = prefs[Keys.DHIKR_QUIET_START] ?: (22 * 60 + 30),
+            customQuietEndMinutes = prefs[Keys.DHIKR_QUIET_END] ?: (6 * 60 + 30),
+            alertStyle = alertStyle,
+            showOnLargeWidgets = prefs[Keys.DHIKR_SHOW_ON_WIDGETS] ?: true,
+            dailyCount = dailyCount,
+            lastCountResetEpochDay = lastReset,
+            activePhraseText = prefs[Keys.DHIKR_ACTIVE_PHRASE]
+        )
+    }
+
+    suspend fun getDhikrPreferences(): DhikrPreferences = dhikrPreferencesFlow.first()
+
+    suspend fun saveDhikrPreferences(dhikr: DhikrPreferences) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DHIKR_ENABLED] = dhikr.enabled
+            prefs[Keys.DHIKR_INTERVAL_MIN] = dhikr.intervalMinutes.coerceAtLeast(15)
+            prefs[Keys.DHIKR_CATEGORIES] = dhikr.enabledCategories.map { it.name }.toSet()
+            prefs[Keys.DHIKR_FRIDAY_BOOST] = dhikr.fridaySalawatBoost
+            prefs[Keys.DHIKR_QUIET_ENABLED] = dhikr.quietHoursEnabled
+            prefs[Keys.DHIKR_QUIET_MODE] = dhikr.quietMode.name
+            prefs[Keys.DHIKR_QUIET_START] = dhikr.customQuietStartMinutes
+            prefs[Keys.DHIKR_QUIET_END] = dhikr.customQuietEndMinutes
+            prefs[Keys.DHIKR_ALERT_STYLE] = dhikr.alertStyle.name
+            prefs[Keys.DHIKR_SHOW_ON_WIDGETS] = dhikr.showOnLargeWidgets
+        }
+    }
+
+    suspend fun saveActiveDhikrPhrase(text: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.DHIKR_ACTIVE_PHRASE] = text
+        }
+    }
+
+    suspend fun incrementDailyDhikrCount(): Int {
+        val todayEpochDay = java.time.LocalDate.now().toEpochDay()
+        var updated = 1
+        context.dataStore.edit { prefs ->
+            val lastReset = prefs[Keys.DHIKR_LAST_RESET_DAY] ?: 0L
+            val current = if (lastReset == todayEpochDay) (prefs[Keys.DHIKR_DAILY_COUNT] ?: 0) else 0
+            updated = current + 1
+            prefs[Keys.DHIKR_DAILY_COUNT] = updated
+            prefs[Keys.DHIKR_LAST_RESET_DAY] = todayEpochDay
+        }
+        return updated
     }
 
     private fun readWidgetConfig(prefs: Preferences, appWidgetId: Int): WidgetConfig {
