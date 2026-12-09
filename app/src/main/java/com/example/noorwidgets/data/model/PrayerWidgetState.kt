@@ -29,5 +29,6 @@ data class PrayerWidgetState(
     val nextPrayer: PrayerType,
     val nextPrayerEpochMillis: Long,
     val middleOfNightFormatted: String,
-    val lastThirdOfNightFormatted: String
+    val lastThirdOfNightFormatted: String,
+    val sunnahFastingLabel: String? = null
 )

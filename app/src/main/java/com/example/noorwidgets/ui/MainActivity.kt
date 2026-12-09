@@ -6,9 +6,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -29,6 +31,8 @@ import com.example.noorwidgets.data.model.UserPreferences
 import com.example.noorwidgets.ui.screens.HomeScreen
 import com.example.noorwidgets.ui.screens.LocationScreen
 import com.example.noorwidgets.ui.screens.SettingsScreen
+import com.example.noorwidgets.ui.screens.ToolsScreen
+import com.example.noorwidgets.ui.screens.WidgetStudioScreen
 import com.example.noorwidgets.ui.theme.NoorWidgetsTheme
 
 class MainActivity : ComponentActivity() {
@@ -62,8 +66,10 @@ private fun NoorWidgetsApp(app: NoorWidgetsApplication) {
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf(
         Triple("Today", Icons.Default.Schedule, 0),
-        Triple("Location", Icons.Default.LocationOn, 1),
-        Triple("Settings", Icons.Default.Settings, 2)
+        Triple("Studio", Icons.Default.Widgets, 1),
+        Triple("Tools", Icons.Default.Explore, 2),
+        Triple("Location", Icons.Default.LocationOn, 3),
+        Triple("Settings", Icons.Default.Settings, 4)
     )
 
     Scaffold(
@@ -91,12 +97,23 @@ private fun NoorWidgetsApp(app: NoorWidgetsApplication) {
                 state = state,
                 modifier = Modifier.padding(innerPadding)
             )
-            1 -> LocationScreen(
+            1 -> WidgetStudioScreen(
+                app = app,
+                state = state,
+                modifier = Modifier.padding(innerPadding)
+            )
+            2 -> ToolsScreen(
+                app = app,
+                prefs = prefs,
+                state = state,
+                modifier = Modifier.padding(innerPadding)
+            )
+            3 -> LocationScreen(
                 app = app,
                 prefs = prefs,
                 modifier = Modifier.padding(innerPadding)
             )
-            2 -> SettingsScreen(
+            4 -> SettingsScreen(
                 app = app,
                 prefs = prefs,
                 modifier = Modifier.padding(innerPadding)

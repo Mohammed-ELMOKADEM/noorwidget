@@ -10,7 +10,9 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.noorwidgets.data.model.BackgroundType
 import com.example.noorwidgets.data.model.CompactMode
+import com.example.noorwidgets.data.model.TextColorMode
 import com.example.noorwidgets.data.model.UserPreferences
 import com.example.noorwidgets.data.model.WidgetConfig
 import com.example.noorwidgets.data.model.WidgetThemeMode
@@ -41,9 +43,20 @@ class PreferencesRepository(private val context: Context) {
         val HIJRI_DAY_OFFSET = intPreferencesKey("hijri_day_offset")
         val HIJRI_ROLLOVER_MAGHRIB = booleanPreferencesKey("hijri_rollover_at_maghrib")
         val USE_24_HOUR = booleanPreferencesKey("use_24_hour_format")
+        val TASBIH_COUNT = intPreferencesKey("tasbih_count")
+        val QADA_FAJR = intPreferencesKey("qada_fajr")
+        val QADA_DHUHR = intPreferencesKey("qada_dhuhr")
+        val QADA_ASR = intPreferencesKey("qada_asr")
+        val QADA_MAGHRIB = intPreferencesKey("qada_maghrib")
+        val QADA_ISHA = intPreferencesKey("qada_isha")
     }
 
     private fun widgetThemeKey(id: Int) = stringPreferencesKey("widget_${id}_theme")
+    private fun widgetBgTypeKey(id: Int) = stringPreferencesKey("widget_${id}_bg_type")
+    private fun widgetCustomImageKey(id: Int) = stringPreferencesKey("widget_${id}_custom_image")
+    private fun widgetScrimOpacityKey(id: Int) = floatPreferencesKey("widget_${id}_scrim_opacity")
+    private fun widgetTextColorModeKey(id: Int) = stringPreferencesKey("widget_${id}_text_color_mode")
+    private fun widgetBorderWidthKey(id: Int) = intPreferencesKey("widget_${id}_border_width")
     private fun widgetOpacityKey(id: Int) = floatPreferencesKey("widget_${id}_opacity")
     private fun widgetCornerRadiusKey(id: Int) = intPreferencesKey("widget_${id}_corner_radius")
     private fun widgetShowSunriseKey(id: Int) = booleanPreferencesKey("widget_${id}_show_sunrise")
@@ -146,6 +159,15 @@ class PreferencesRepository(private val context: Context) {
         val id = config.appWidgetId
         context.dataStore.edit { prefs ->
             prefs[widgetThemeKey(id)] = config.themeMode.name
+            prefs[widgetBgTypeKey(id)] = config.backgroundType.name
+            if (config.customImagePath != null) {
+                prefs[widgetCustomImageKey(id)] = config.customImagePath
+            } else {
+                prefs.remove(widgetCustomImageKey(id))
+            }
+            prefs[widgetScrimOpacityKey(id)] = config.imageScrimOpacity.coerceIn(0f, 0.85f)
+            prefs[widgetTextColorModeKey(id)] = config.textColorMode.name
+            prefs[widgetBorderWidthKey(id)] = config.borderStrokeWidthDp.coerceIn(0, 2)
             prefs[widgetOpacityKey(id)] = config.backgroundOpacity.coerceIn(0f, 1f)
             prefs[widgetCornerRadiusKey(id)] = config.cornerRadiusDp.coerceIn(0, 32)
             prefs[widgetShowSunriseKey(id)] = config.showSunrise
@@ -158,6 +180,11 @@ class PreferencesRepository(private val context: Context) {
     suspend fun deleteWidgetConfig(appWidgetId: Int) {
         context.dataStore.edit { prefs ->
             prefs.remove(widgetThemeKey(appWidgetId))
+            prefs.remove(widgetBgTypeKey(appWidgetId))
+            prefs.remove(widgetCustomImageKey(appWidgetId))
+            prefs.remove(widgetScrimOpacityKey(appWidgetId))
+            prefs.remove(widgetTextColorModeKey(appWidgetId))
+            prefs.remove(widgetBorderWidthKey(appWidgetId))
             prefs.remove(widgetOpacityKey(appWidgetId))
             prefs.remove(widgetCornerRadiusKey(appWidgetId))
             prefs.remove(widgetShowSunriseKey(appWidgetId))
@@ -167,13 +194,52 @@ class PreferencesRepository(private val context: Context) {
         }
     }
 
+    val tasbihCountFlow: Flow<Int> = context.dataStore.data.map { it[Keys.TASBIH_COUNT] ?: 0 }
+
+    suspend fun setTasbihCount(count: Int) {
+        context.dataStore.edit { it[Keys.TASBIH_COUNT] = count.coerceAtLeast(0) }
+    }
+
+    val qadaCountsFlow: Flow<Map<String, Int>> = context.dataStore.data.map { prefs ->
+        mapOf(
+            "Fajr" to (prefs[Keys.QADA_FAJR] ?: 0),
+            "Dhuhr" to (prefs[Keys.QADA_DHUHR] ?: 0),
+            "Asr" to (prefs[Keys.QADA_ASR] ?: 0),
+            "Maghrib" to (prefs[Keys.QADA_MAGHRIB] ?: 0),
+            "Isha" to (prefs[Keys.QADA_ISHA] ?: 0)
+        )
+    }
+
+    suspend fun updateQadaCount(prayer: String, delta: Int) {
+        val key = when (prayer) {
+            "Fajr" -> Keys.QADA_FAJR
+            "Dhuhr" -> Keys.QADA_DHUHR
+            "Asr" -> Keys.QADA_ASR
+            "Maghrib" -> Keys.QADA_MAGHRIB
+            "Isha" -> Keys.QADA_ISHA
+            else -> return
+        }
+        context.dataStore.edit { prefs ->
+            prefs[key] = ((prefs[key] ?: 0) + delta).coerceAtLeast(0)
+        }
+    }
+
     private fun readWidgetConfig(prefs: Preferences, appWidgetId: Int): WidgetConfig {
         val themeName = prefs[widgetThemeKey(appWidgetId)] ?: WidgetThemeMode.MATERIAL_YOU.name
+        val bgTypeName = prefs[widgetBgTypeKey(appWidgetId)] ?: BackgroundType.MATERIAL_YOU.name
+        val textModeName = prefs[widgetTextColorModeKey(appWidgetId)] ?: TextColorMode.AUTO_CONTRAST.name
         val compactName = prefs[widgetCompactModeKey(appWidgetId)] ?: CompactMode.NEXT_PRAYER.name
         return WidgetConfig(
             appWidgetId = appWidgetId,
             themeMode = runCatching { WidgetThemeMode.valueOf(themeName) }
                 .getOrDefault(WidgetThemeMode.MATERIAL_YOU),
+            backgroundType = runCatching { BackgroundType.valueOf(bgTypeName) }
+                .getOrDefault(BackgroundType.MATERIAL_YOU),
+            customImagePath = prefs[widgetCustomImageKey(appWidgetId)],
+            imageScrimOpacity = prefs[widgetScrimOpacityKey(appWidgetId)] ?: 0.45f,
+            textColorMode = runCatching { TextColorMode.valueOf(textModeName) }
+                .getOrDefault(TextColorMode.AUTO_CONTRAST),
+            borderStrokeWidthDp = prefs[widgetBorderWidthKey(appWidgetId)] ?: 0,
             backgroundOpacity = prefs[widgetOpacityKey(appWidgetId)] ?: 0.85f,
             cornerRadiusDp = prefs[widgetCornerRadiusKey(appWidgetId)] ?: 20,
             showSunrise = prefs[widgetShowSunriseKey(appWidgetId)] ?: true,

@@ -23,6 +23,7 @@ import com.example.noorwidgets.data.model.PrayerWidgetState
 import com.example.noorwidgets.data.model.WidgetConfig
 import com.example.noorwidgets.widget.ui.components.GlanceChronometer
 import com.example.noorwidgets.widget.ui.components.GlancePrayerRow
+import com.example.noorwidgets.widget.ui.components.WidgetContainerBox
 import com.example.noorwidgets.widget.ui.components.WidgetPalette
 
 @Composable
@@ -37,27 +38,23 @@ fun Widget3x4(
         state.prayers.filter { it.type != PrayerType.SUNRISE }
     }
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(palette.background)
-            .cornerRadius(config.cornerRadiusDp.dp)
-            .padding(14.dp)
-    ) {
-        DashboardHeroBanner(state = state, config = config, palette = palette)
-        Spacer(modifier = GlanceModifier.height(10.dp))
-        visiblePrayers.forEach { item ->
-            GlancePrayerRow(
-                item = item,
-                palette = palette,
-                modifier = GlanceModifier.defaultWeight()
-            )
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 14.dp) {
+        Column(modifier = GlanceModifier.fillMaxSize()) {
+            DashboardHeroBanner(state = state, config = config, palette = palette)
+            Spacer(modifier = GlanceModifier.height(10.dp))
+            visiblePrayers.forEach { item ->
+                GlancePrayerRow(
+                    item = item,
+                    palette = palette,
+                    modifier = GlanceModifier.defaultWeight()
+                )
+            }
         }
     }
 }
 
 @Composable
-fun Widget4x4(
+fun Widget4x4To5x5(
     state: PrayerWidgetState,
     config: WidgetConfig,
     palette: WidgetPalette
@@ -68,74 +65,83 @@ fun Widget4x4(
         state.prayers.filter { it.type != PrayerType.SUNRISE }
     }
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(palette.background)
-            .cornerRadius(config.cornerRadiusDp.dp)
-            .padding(16.dp)
-    ) {
-        DashboardHeroBanner(state = state, config = config, palette = palette)
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 16.dp) {
+        Column(modifier = GlanceModifier.fillMaxSize()) {
+            DashboardHeroBanner(state = state, config = config, palette = palette)
 
-        Spacer(modifier = GlanceModifier.height(10.dp))
+            Spacer(modifier = GlanceModifier.height(10.dp))
 
-        visiblePrayers.forEach { item ->
-            GlancePrayerRow(
-                item = item,
-                palette = palette,
-                modifier = GlanceModifier.defaultWeight()
-            )
-        }
-
-        Spacer(modifier = GlanceModifier.height(8.dp))
-        Box(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(palette.divider)
-        ) {}
-        Spacer(modifier = GlanceModifier.height(8.dp))
-
-        Row(
-            modifier = GlanceModifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = GlanceModifier.defaultWeight()) {
-                Text(
-                    text = "Middle of Night",
-                    style = TextStyle(
-                        color = palette.secondaryText,
-                        fontSize = 10.sp
-                    )
-                )
-                Text(
-                    text = state.middleOfNightFormatted,
-                    style = TextStyle(
-                        color = palette.primaryText,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+            visiblePrayers.forEach { item ->
+                GlancePrayerRow(
+                    item = item,
+                    palette = palette,
+                    modifier = GlanceModifier.defaultWeight()
                 )
             }
-            Column(
-                modifier = GlanceModifier.defaultWeight(),
-                horizontalAlignment = Alignment.End
+
+            Spacer(modifier = GlanceModifier.height(8.dp))
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(palette.divider)
+            ) {}
+            Spacer(modifier = GlanceModifier.height(8.dp))
+
+            Row(
+                modifier = GlanceModifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Last Third (Qiyam)",
-                    style = TextStyle(
-                        color = palette.secondaryText,
-                        fontSize = 10.sp
+                Column(modifier = GlanceModifier.defaultWeight()) {
+                    Text(
+                        text = "Middle of Night",
+                        style = TextStyle(color = palette.secondaryText, fontSize = 10.sp)
                     )
-                )
-                Text(
-                    text = state.lastThirdOfNightFormatted,
-                    style = TextStyle(
-                        color = palette.accent,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                    Text(
+                        text = state.middleOfNightFormatted,
+                        style = TextStyle(
+                            color = palette.primaryText,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     )
-                )
+                }
+
+                state.sunnahFastingLabel?.let { label ->
+                    Box(
+                        modifier = GlanceModifier
+                            .background(palette.highlightSurface)
+                            .cornerRadius(8.dp)
+                            .padding(horizontal = 6.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = label,
+                            style = TextStyle(
+                                color = palette.accent,
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = GlanceModifier.defaultWeight(),
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = "Last Third (Qiyam)",
+                        style = TextStyle(color = palette.secondaryText, fontSize = 10.sp)
+                    )
+                    Text(
+                        text = state.lastThirdOfNightFormatted,
+                        style = TextStyle(
+                            color = palette.accent,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    )
+                }
             }
         }
     }
@@ -177,10 +183,7 @@ private fun DashboardHeroBanner(
             if (config.showGregorianDate) {
                 Text(
                     text = state.gregorianFormatted,
-                    style = TextStyle(
-                        color = palette.secondaryText,
-                        fontSize = 11.sp
-                    )
+                    style = TextStyle(color = palette.secondaryText, fontSize = 11.sp)
                 )
             }
         }
@@ -188,10 +191,7 @@ private fun DashboardHeroBanner(
         Column(horizontalAlignment = Alignment.End) {
             Text(
                 text = "Next: ${state.nextPrayer.displayName}",
-                style = TextStyle(
-                    color = palette.secondaryText,
-                    fontSize = 11.sp
-                )
+                style = TextStyle(color = palette.secondaryText, fontSize = 11.sp)
             )
             GlanceChronometer(
                 nextPrayerEpochMillis = state.nextPrayerEpochMillis,

@@ -61,6 +61,21 @@
                 android:resource="@xml/widget_info_dashboard" />
         </receiver>
 
+        <receiver
+            android:name=".widget.receivers.WidgetPinSuccessReceiver"
+            android:exported="false" />
+
+        <service
+            android:name=".tile.PrayerTileService"
+            android:exported="true"
+            android:icon="@android:drawable/ic_menu_recent_history"
+            android:label="Next Salah"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
         <activity
             android:name=".widget.WidgetConfigureActivity"
             android:exported="true">

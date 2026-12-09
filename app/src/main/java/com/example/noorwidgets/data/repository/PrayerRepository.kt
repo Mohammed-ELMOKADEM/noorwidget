@@ -152,6 +152,11 @@ class PrayerRepository {
         val sunnahTimes = SunnahTimes(todayPrayers)
         val middleOfNightFormatted = formatMillis(sunnahTimes.middleOfTheNight.toEpochMilliseconds())
         val lastThirdOfNightFormatted = formatMillis(sunnahTimes.lastThirdOfTheNight.toEpochMilliseconds())
+        val sunnahFastingLabel = resolveSunnahFastingLabel(
+            dayOfWeek = hijriBaseDate.dayOfWeek.value,
+            hijriMonth = hijriMonth,
+            hijriDay = hijriDay
+        )
 
         return PrayerWidgetState(
             cityName = prefs.cityName,
@@ -165,7 +170,8 @@ class PrayerRepository {
             nextPrayer = nextPrayer,
             nextPrayerEpochMillis = nextPrayerMs,
             middleOfNightFormatted = middleOfNightFormatted,
-            lastThirdOfNightFormatted = lastThirdOfNightFormatted
+            lastThirdOfNightFormatted = lastThirdOfNightFormatted,
+            sunnahFastingLabel = sunnahFastingLabel
         )
     }
 
@@ -187,6 +193,22 @@ class PrayerRepository {
             .toEpochMilli()
 
         return minOf(state.nextPrayerEpochMillis, nextMidnightMs)
+    }
+
+    private fun resolveSunnahFastingLabel(
+        dayOfWeek: Int,
+        hijriMonth: Int,
+        hijriDay: Int
+    ): String? {
+        return when {
+            hijriMonth == 12 && hijriDay == 9 -> "Day of Arafah"
+            hijriMonth == 1 && hijriDay == 10 -> "Day of Ashura"
+            hijriDay in 13..15 -> "Ayyam al-Bid ($hijriDay)"
+            hijriMonth == 9 -> "Ramadan"
+            dayOfWeek == 1 -> "Sunnah Fast (Mon)"
+            dayOfWeek == 4 -> "Sunnah Fast (Thu)"
+            else -> null
+        }
     }
 
     private fun resolveCurrentAndNextPrayer(

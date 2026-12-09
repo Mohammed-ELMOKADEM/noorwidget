@@ -1,12 +1,15 @@
 package com.example.noorwidgets.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,20 +19,26 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.noorwidgets.data.model.BackgroundType
 import com.example.noorwidgets.data.model.CompactMode
 import com.example.noorwidgets.data.model.PrayerType
 import com.example.noorwidgets.data.model.PrayerWidgetState
+import com.example.noorwidgets.data.model.TextColorMode
 import com.example.noorwidgets.data.model.WidgetConfig
 import com.example.noorwidgets.data.model.WidgetThemeMode
+import com.example.noorwidgets.widget.WidgetBackgroundManager
 
 enum class PreviewSize(val label: String) {
     SIZE_1X1("1×1"),
@@ -58,28 +67,69 @@ fun WidgetPreviewCard(
     }
 
     val opacity = config.backgroundOpacity.coerceIn(0f, 1f)
-    val bgBase = when (config.themeMode) {
-        WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.surface
+    val bgBase = when {
+        config.backgroundType == BackgroundType.CUSTOM_IMAGE -> Color(0xFF101413)
+        config.backgroundType == BackgroundType.GRADIENT ->
+            if (useDark) Color(0xFF0C231D) else Color(0xFFE6F4EF)
+        config.themeMode == WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.surface
         else -> if (useDark) Color(0xFF101413) else Color(0xFFFAFBF9)
     }
-    val primaryText = when (config.themeMode) {
-        WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.onSurface
+    val basePrimary = when {
+        config.backgroundType == BackgroundType.CUSTOM_IMAGE -> Color(0xFFF4F4F5)
+        config.themeMode == WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.onSurface
         else -> if (useDark) Color(0xFFF4F4F5) else Color(0xFF18181B)
     }
-    val secondaryText = when (config.themeMode) {
-        WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.onSurfaceVariant
+    val baseSecondary = when {
+        config.backgroundType == BackgroundType.CUSTOM_IMAGE -> Color(0xFFD4D4D8)
+        config.themeMode == WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.onSurfaceVariant
         else -> if (useDark) Color(0xFFA1A1AA) else Color(0xFF52525B)
     }
-    val accent = when (config.themeMode) {
-        WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.primary
+    val baseAccent = when {
+        config.backgroundType == BackgroundType.CUSTOM_IMAGE -> Color(0xFF34D399)
+        config.themeMode == WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.primary
         else -> if (useDark) Color(0xFF34D399) else Color(0xFF059669)
     }
-    val highlightBg = when (config.themeMode) {
-        WidgetThemeMode.MATERIAL_YOU -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = (opacity + 0.15f).coerceAtMost(1f))
+
+    val primaryText = when (config.textColorMode) {
+        TextColorMode.AUTO_CONTRAST -> basePrimary
+        TextColorMode.PURE_WHITE -> Color.White
+        TextColorMode.PURE_BLACK -> Color(0xFF09090B)
+        TextColorMode.GOLD_ACCENT -> basePrimary
+    }
+    val secondaryText = when (config.textColorMode) {
+        TextColorMode.AUTO_CONTRAST -> baseSecondary
+        TextColorMode.PURE_WHITE -> Color(0xFFD4D4D8)
+        TextColorMode.PURE_BLACK -> Color(0xFF3F3F46)
+        TextColorMode.GOLD_ACCENT -> baseSecondary
+    }
+    val accent = when (config.textColorMode) {
+        TextColorMode.AUTO_CONTRAST -> baseAccent
+        TextColorMode.PURE_WHITE -> Color(0xFF34D399)
+        TextColorMode.PURE_BLACK -> Color(0xFF047857)
+        TextColorMode.GOLD_ACCENT -> Color(0xFFF59E0B)
+    }
+    val highlightBg = when {
+        config.backgroundType == BackgroundType.CUSTOM_IMAGE ->
+            Color(0xFF132A22).copy(alpha = 0.65f)
+        config.themeMode == WidgetThemeMode.MATERIAL_YOU ->
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = (opacity + 0.15f).coerceAtMost(1f))
         else -> (if (useDark) Color(0xFF132A22) else Color(0xFFD1FAE5)).copy(alpha = (opacity + 0.15f).coerceAtMost(1f))
     }
 
+    val customBitmap = remember(config.backgroundType, config.customImagePath) {
+        if (config.backgroundType == BackgroundType.CUSTOM_IMAGE) {
+            WidgetBackgroundManager.loadBitmap(config.customImagePath)?.asImageBitmap()
+        } else {
+            null
+        }
+    }
+
     val shape = RoundedCornerShape(config.cornerRadiusDp.dp)
+    val borderMod = if (config.borderStrokeWidthDp > 0) {
+        Modifier.border(config.borderStrokeWidthDp.dp, Color.White.copy(alpha = 0.35f), shape)
+    } else {
+        Modifier
+    }
     val nextItem = state.prayers.firstOrNull { it.type == state.nextPrayer }
     val mandatory = state.prayers.filter { it.type != PrayerType.SUNRISE }
     val visiblePrayers = if (config.showSunrise) state.prayers else mandatory
@@ -105,10 +155,29 @@ fun WidgetPreviewCard(
             modifier = Modifier
                 .then(previewDimensionsModifier(previewSize))
                 .clip(shape)
-                .background(bgBase.copy(alpha = opacity))
-                .padding(12.dp),
+                .then(borderMod)
+                .background(bgBase.copy(alpha = opacity)),
             contentAlignment = Alignment.Center
         ) {
+            if (customBitmap != null) {
+                Image(
+                    bitmap = customBitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = config.imageScrimOpacity.coerceIn(0f, 0.85f)))
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(12.dp),
+                contentAlignment = Alignment.Center
+            ) {
             when (previewSize) {
                 PreviewSize.SIZE_1X1 -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     if (config.compactModeType == CompactMode.HIJRI_DATE) {
@@ -247,6 +316,7 @@ fun WidgetPreviewCard(
                         }
                     }
                 }
+            }
             }
         }
     }

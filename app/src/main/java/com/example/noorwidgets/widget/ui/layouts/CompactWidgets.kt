@@ -27,6 +27,7 @@ import com.example.noorwidgets.data.model.PrayerWidgetState
 import com.example.noorwidgets.data.model.WidgetConfig
 import com.example.noorwidgets.widget.ui.components.GlanceChronometer
 import com.example.noorwidgets.widget.ui.components.GlancePrayerRow
+import com.example.noorwidgets.widget.ui.components.WidgetContainerBox
 import com.example.noorwidgets.widget.ui.components.WidgetPalette
 
 @Composable
@@ -37,42 +38,91 @@ fun Widget1x1(
 ) {
     val nextItem = state.prayers.firstOrNull { it.type == state.nextPrayer }
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(palette.background)
-            .cornerRadius(config.cornerRadiusDp.dp)
-            .padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        if (config.compactModeType == CompactMode.HIJRI_DATE) {
-            Text(
-                text = state.hijriDay.toString(),
-                style = TextStyle(
-                    color = palette.accent,
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 8.dp) {
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (config.compactModeType == CompactMode.HIJRI_DATE) {
+                Text(
+                    text = state.hijriDay.toString(),
+                    style = TextStyle(
+                        color = palette.accent,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 )
-            )
-            Text(
-                text = state.hijriMonthNameEn.take(3),
-                style = TextStyle(
-                    color = palette.primaryText,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
+                Text(
+                    text = state.hijriMonthNameEn.take(3),
+                    style = TextStyle(
+                        color = palette.primaryText,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 )
-            )
-        } else {
-            Text(
-                text = state.nextPrayer.shortName,
-                style = TextStyle(
-                    color = palette.accent,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold
+            } else {
+                Text(
+                    text = state.nextPrayer.shortName,
+                    style = TextStyle(
+                        color = palette.accent,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 )
+                Spacer(modifier = GlanceModifier.height(2.dp))
+                Text(
+                    text = nextItem?.formattedTime ?: "--:--",
+                    style = TextStyle(
+                        color = palette.primaryText,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun Widget2x2(
+    state: PrayerWidgetState,
+    config: WidgetConfig,
+    palette: WidgetPalette
+) {
+    val nextItem = state.prayers.firstOrNull { it.type == state.nextPrayer }
+
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 12.dp) {
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = GlanceModifier
+                    .background(palette.highlightSurface)
+                    .cornerRadius(10.dp)
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "${state.hijriDay} ${state.hijriMonthNameEn.take(3)}",
+                    style = TextStyle(
+                        color = palette.accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+            }
+            Spacer(modifier = GlanceModifier.defaultWeight())
+            Text(
+                text = "Next: ${state.nextPrayer.displayName}",
+                style = TextStyle(color = palette.secondaryText, fontSize = 11.sp)
             )
-            Spacer(modifier = GlanceModifier.height(2.dp))
+            GlanceChronometer(
+                nextPrayerEpochMillis = state.nextPrayerEpochMillis,
+                textColorInt = palette.accentInt,
+                textSizeSp = 17f
+            )
             Text(
                 text = nextItem?.formattedTime ?: "--:--",
                 style = TextStyle(
@@ -81,6 +131,61 @@ fun Widget1x1(
                     fontWeight = FontWeight.Bold
                 )
             )
+            Spacer(modifier = GlanceModifier.defaultWeight())
+            if (config.showCityName) {
+                Text(
+                    text = state.cityName,
+                    style = TextStyle(color = palette.secondaryText, fontSize = 10.sp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun Widget2x1Or3x1(
+    state: PrayerWidgetState,
+    config: WidgetConfig,
+    palette: WidgetPalette
+) {
+    val nextItem = state.prayers.firstOrNull { it.type == state.nextPrayer }
+
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 12.dp) {
+        Row(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = GlanceModifier.defaultWeight()) {
+                Text(
+                    text = "${state.hijriDay} ${state.hijriMonthNameEn.take(3)}",
+                    style = TextStyle(
+                        color = palette.primaryText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                if (config.showCityName) {
+                    Text(
+                        text = state.cityName,
+                        style = TextStyle(color = palette.secondaryText, fontSize = 10.sp)
+                    )
+                }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    text = "${state.nextPrayer.shortName} · ${nextItem?.formattedTime ?: "--:--"}",
+                    style = TextStyle(
+                        color = palette.primaryText,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                GlanceChronometer(
+                    nextPrayerEpochMillis = state.nextPrayerEpochMillis,
+                    textColorInt = palette.accentInt,
+                    textSizeSp = 13f
+                )
+            }
         }
     }
 }
@@ -93,48 +198,46 @@ fun Widget1x2(
 ) {
     val nextItem = state.prayers.firstOrNull { it.type == state.nextPrayer }
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(palette.background)
-            .cornerRadius(config.cornerRadiusDp.dp)
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "${state.hijriDay} ${state.hijriMonthNameEn.take(3)}",
-            style = TextStyle(
-                color = palette.secondaryText,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 10.dp) {
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "${state.hijriDay} ${state.hijriMonthNameEn.take(3)}",
+                style = TextStyle(
+                    color = palette.secondaryText,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center
+                )
             )
-        )
-        Spacer(modifier = GlanceModifier.height(6.dp))
-        Box(
-            modifier = GlanceModifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(palette.divider)
-        ) {}
-        Spacer(modifier = GlanceModifier.height(6.dp))
-        Text(
-            text = state.nextPrayer.displayName,
-            style = TextStyle(
-                color = palette.accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
+            Spacer(modifier = GlanceModifier.height(6.dp))
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(palette.divider)
+            ) {}
+            Spacer(modifier = GlanceModifier.height(6.dp))
+            Text(
+                text = state.nextPrayer.displayName,
+                style = TextStyle(
+                    color = palette.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
             )
-        )
-        Text(
-            text = nextItem?.formattedTime ?: "--:--",
-            style = TextStyle(
-                color = palette.primaryText,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold
+            Text(
+                text = nextItem?.formattedTime ?: "--:--",
+                style = TextStyle(
+                    color = palette.primaryText,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold
+                )
             )
-        )
+        }
     }
 }
 
@@ -149,170 +252,156 @@ fun Widget1x3(
     val nextItem = mandatory.getOrNull(nextIndex)
     val followingItem = mandatory.getOrNull((nextIndex + 1) % mandatory.size)
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(palette.background)
-            .cornerRadius(config.cornerRadiusDp.dp)
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "${state.hijriDay} ${state.hijriMonthNameEn.take(3)}",
-            style = TextStyle(
-                color = palette.secondaryText,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Medium
-            )
-        )
-
-        Spacer(modifier = GlanceModifier.defaultWeight())
-
-        Text(
-            text = state.nextPrayer.shortName,
-            style = TextStyle(
-                color = palette.accent,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
-        )
-        GlanceChronometer(
-            nextPrayerEpochMillis = state.nextPrayerEpochMillis,
-            textColorInt = palette.accentInt,
-            textSizeSp = 13f
-        )
-        Text(
-            text = nextItem?.formattedTime ?: "--:--",
-            style = TextStyle(
-                color = palette.primaryText,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold
-            )
-        )
-
-        Spacer(modifier = GlanceModifier.defaultWeight())
-
-        if (followingItem != null) {
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 10.dp) {
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(
-                text = "${followingItem.type.shortName} ${followingItem.formattedTime}",
+                text = "${state.hijriDay} ${state.hijriMonthNameEn.take(3)}",
                 style = TextStyle(
                     color = palette.secondaryText,
-                    fontSize = 10.sp
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium
                 )
             )
+            Spacer(modifier = GlanceModifier.defaultWeight())
+            Text(
+                text = state.nextPrayer.shortName,
+                style = TextStyle(
+                    color = palette.accent,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            GlanceChronometer(
+                nextPrayerEpochMillis = state.nextPrayerEpochMillis,
+                textColorInt = palette.accentInt,
+                textSizeSp = 13f
+            )
+            Text(
+                text = nextItem?.formattedTime ?: "--:--",
+                style = TextStyle(
+                    color = palette.primaryText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            Spacer(modifier = GlanceModifier.defaultWeight())
+            if (followingItem != null) {
+                Text(
+                    text = "${followingItem.type.shortName} ${followingItem.formattedTime}",
+                    style = TextStyle(color = palette.secondaryText, fontSize = 10.sp)
+                )
+            }
         }
     }
 }
 
 @Composable
-fun Widget1x4(
+fun Widget1x4Or1x5(
     state: PrayerWidgetState,
     config: WidgetConfig,
-    palette: WidgetPalette
+    palette: WidgetPalette,
+    includeSunrise: Boolean = false
 ) {
-    val mandatory = state.prayers.filter { it.type != PrayerType.SUNRISE }
+    val items = if (includeSunrise && config.showSunrise) {
+        state.prayers
+    } else {
+        state.prayers.filter { it.type != PrayerType.SUNRISE }
+    }
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(palette.background)
-            .cornerRadius(config.cornerRadiusDp.dp)
-            .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "${state.hijriDay} ${state.hijriMonthNameEn.take(3)}",
-            style = TextStyle(
-                color = palette.accent,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 8.dp) {
+        Column(
+            modifier = GlanceModifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = "${state.hijriDay} ${state.hijriMonthNameEn.take(3)}",
+                style = TextStyle(
+                    color = palette.accent,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold
+                )
             )
-        )
-        Spacer(modifier = GlanceModifier.height(6.dp))
-        mandatory.forEach { item ->
-            GlancePrayerRow(
-                item = item,
-                palette = palette,
-                compactLabel = true,
-                modifier = GlanceModifier.defaultWeight()
-            )
+            Spacer(modifier = GlanceModifier.height(6.dp))
+            items.forEach { item ->
+                GlancePrayerRow(
+                    item = item,
+                    palette = palette,
+                    compactLabel = true,
+                    modifier = GlanceModifier.defaultWeight()
+                )
+            }
         }
     }
 }
 
 @Composable
-fun Widget4x1(
+fun Widget4x1Or5x1(
     state: PrayerWidgetState,
     config: WidgetConfig,
     palette: WidgetPalette
 ) {
     val nextItem = state.prayers.firstOrNull { it.type == state.nextPrayer }
 
-    Row(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(palette.background)
-            .cornerRadius(config.cornerRadiusDp.dp)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = GlanceModifier.defaultWeight()) {
-            Text(
-                text = "${state.hijriDay} ${state.hijriMonthNameEn} ${state.hijriYear}",
-                style = TextStyle(
-                    color = palette.primaryText,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
-            if (config.showGregorianDate) {
+    WidgetContainerBox(config = config, palette = palette, contentPadding = 12.dp) {
+        Row(
+            modifier = GlanceModifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
-                    text = state.gregorianFormatted,
+                    text = "${state.hijriDay} ${state.hijriMonthNameEn} ${state.hijriYear}",
                     style = TextStyle(
-                        color = palette.secondaryText,
-                        fontSize = 11.sp
+                        color = palette.primaryText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+                if (config.showGregorianDate) {
+                    Text(
+                        text = state.gregorianFormatted,
+                        style = TextStyle(color = palette.secondaryText, fontSize = 11.sp)
+                    )
+                }
+            }
+
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = GlanceModifier.padding(horizontal = 8.dp)
+            ) {
+                Text(
+                    text = "Next: ${state.nextPrayer.displayName}",
+                    style = TextStyle(color = palette.secondaryText, fontSize = 11.sp)
+                )
+                GlanceChronometer(
+                    nextPrayerEpochMillis = state.nextPrayerEpochMillis,
+                    textColorInt = palette.accentInt,
+                    textSizeSp = 15f
+                )
+            }
+
+            Spacer(modifier = GlanceModifier.width(8.dp))
+
+            Box(
+                modifier = GlanceModifier
+                    .fillMaxHeight()
+                    .background(palette.highlightSurface)
+                    .cornerRadius(12.dp)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = nextItem?.formattedTime ?: "--:--",
+                    style = TextStyle(
+                        color = palette.accent,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
                     )
                 )
             }
-        }
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = GlanceModifier.padding(horizontal = 8.dp)
-        ) {
-            Text(
-                text = "Next: ${state.nextPrayer.displayName}",
-                style = TextStyle(
-                    color = palette.secondaryText,
-                    fontSize = 11.sp
-                )
-            )
-            GlanceChronometer(
-                nextPrayerEpochMillis = state.nextPrayerEpochMillis,
-                textColorInt = palette.accentInt,
-                textSizeSp = 15f
-            )
-        }
-
-        Spacer(modifier = GlanceModifier.width(8.dp))
-
-        Box(
-            modifier = GlanceModifier
-                .fillMaxHeight()
-                .background(palette.highlightSurface)
-                .cornerRadius(12.dp)
-                .padding(horizontal = 12.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = nextItem?.formattedTime ?: "--:--",
-                style = TextStyle(
-                    color = palette.accent,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            )
         }
     }
 }
