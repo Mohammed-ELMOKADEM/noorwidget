@@ -1,13 +1,14 @@
 package com.example.noorwidgets.data.repository
 
-import com.batoulapps.adhan.CalculationMethod
-import com.batoulapps.adhan.CalculationParameters
-import com.batoulapps.adhan.Coordinates
-import com.batoulapps.adhan.HighLatitudeRule
-import com.batoulapps.adhan.Madhab
-import com.batoulapps.adhan.PrayerTimes
-import com.batoulapps.adhan.SunnahTimes
-import com.batoulapps.adhan.data.DateComponents
+import com.batoulapps.adhan2.CalculationMethod
+import com.batoulapps.adhan2.CalculationParameters
+import com.batoulapps.adhan2.Coordinates
+import com.batoulapps.adhan2.HighLatitudeRule
+import com.batoulapps.adhan2.Madhab
+import com.batoulapps.adhan2.PrayerAdjustments
+import com.batoulapps.adhan2.PrayerTimes
+import com.batoulapps.adhan2.SunnahTimes
+import com.batoulapps.adhan2.data.DateComponents
 import com.example.noorwidgets.data.model.PrayerItem
 import com.example.noorwidgets.data.model.PrayerType
 import com.example.noorwidgets.data.model.PrayerWidgetState
@@ -228,25 +229,31 @@ class PrayerRepository {
             else -> CalculationMethod.UMM_AL_QURA.parameters
         }
 
-        base.madhab = when (prefs.madhab) {
+        val madhab = when (prefs.madhab) {
             "HANAFI" -> Madhab.HANAFI
             else -> Madhab.SHAFI
         }
 
-        base.highLatitudeRule = when (prefs.highLatitudeRule) {
+        val highLatitudeRule = when (prefs.highLatitudeRule) {
             "SEVENTH_OF_THE_NIGHT" -> HighLatitudeRule.SEVENTH_OF_THE_NIGHT
             "TWILIGHT_ANGLE" -> HighLatitudeRule.TWILIGHT_ANGLE
             else -> HighLatitudeRule.MIDDLE_OF_THE_NIGHT
         }
 
-        base.adjustments.fajr = prefs.fajrAdjustmentMin
-        base.adjustments.sunrise = prefs.sunriseAdjustmentMin
-        base.adjustments.dhuhr = prefs.dhuhrAdjustmentMin
-        base.adjustments.asr = prefs.asrAdjustmentMin
-        base.adjustments.maghrib = prefs.maghribAdjustmentMin
-        base.adjustments.isha = prefs.ishaAdjustmentMin
+        val adjustments = PrayerAdjustments(
+            fajr = prefs.fajrAdjustmentMin,
+            sunrise = prefs.sunriseAdjustmentMin,
+            dhuhr = prefs.dhuhrAdjustmentMin,
+            asr = prefs.asrAdjustmentMin,
+            maghrib = prefs.maghribAdjustmentMin,
+            isha = prefs.ishaAdjustmentMin
+        )
 
-        return base
+        return base.copy(
+            madhab = madhab,
+            highLatitudeRule = highLatitudeRule,
+            adjustments = adjustments
+        )
     }
 
     companion object {
