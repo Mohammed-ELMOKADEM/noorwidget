@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">NoorWidgets</string>
+    <string name="widget_compact_name">Noor Compact &amp; Strip (1×1 – 4×1)</string>
+    <string name="widget_compact_desc">Micro tile, narrow stack, vertical strip, or horizontal prayer bar.</string>
+    <string name="widget_medium_name">Noor Medium Card (2×4 / 4×2)</string>
+    <string name="widget_medium_desc">Balanced prayer timetable card for tall or wide home screen slots.</string>
+    <string name="widget_dashboard_name">Noor Full Dashboard (3×4 / 4×4)</string>
+    <string name="widget_dashboard_desc">Complete daily Salah timetable, Hijri date, countdown, and Qiyam times.</string>
+</resources>
