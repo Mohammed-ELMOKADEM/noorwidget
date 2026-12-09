@@ -252,7 +252,7 @@ class PrayerRepository {
         return base.copy(
             madhab = madhab,
             highLatitudeRule = highLatitudeRule,
-            adjustments = adjustments
+            prayerAdjustments = adjustments
         )
     }
 
